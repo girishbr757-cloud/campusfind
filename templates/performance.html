@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Performance — CampusFind{% endblock %}
+
+{% block content %}
+<section class="stats-grid">
+    <div class="stat-card">
+        <span class="stat-label">ID Hash Index</span>
+        <strong class="stat-value">{{ id_stats[0] }} keys</strong>
+        <span class="stat-sub">Cap: {{ id_stats[1] }} · Collisions: {{ id_stats[3] }} · Max Chain: {{ id_stats[4] }}</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Name Hash Index</span>
+        <strong class="stat-value">{{ name_stats[0] }} keys</strong>
+        <span class="stat-sub">Cap: {{ name_stats[1] }} · Collisions: {{ name_stats[3] }} · Max Chain: {{ name_stats[4] }}</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Category Hash Index</span>
+        <strong class="stat-value">{{ cat_stats[0] }} keys</strong>
+        <span class="stat-sub">Cap: {{ cat_stats[1] }} · Collisions: {{ cat_stats[3] }} · Max Chain: {{ cat_stats[4] }}</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Live Structures</span>
+        <strong class="stat-value">{{ record_count }} items</strong>
+        <span class="stat-sub">Stack: {{ stack_count }} · Queue: {{ queue_count }}</span>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <h2>Sorting &amp; Search Scaling Chart (N = 50, 100, 500)</h2>
+        <span class="badge badge-info">Measured Comparisons</span>
+    </div>
+    <canvas id="perfChart" width="900" height="300" class="perf-canvas"></canvas>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <h2>Empirical vs Theoretical Complexity Table (F7)</h2>
+        <a href="{{ url_for('performance_page') }}" class="btn btn-primary btn-sm">Re-run Live Benchmark</a>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Operation / Algorithm</th>
+                    <th>Input Size (N)</th>
+                    <th>Measured Time (ms)</th>
+                    <th>Comparisons</th>
+                    <th>Theoretical Time Complexity</th>
+                    <th>Theoretical Space</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr data-op="{{ row.operation }}" data-size="{{ row.size }}" data-cmp="{{ row.comparisons }}" data-ms="{{ row.time_ms }}">
+                    <td><strong>{{ row.operation }}</strong></td>
+                    <td>{{ row.size }}</td>
+                    <td>{{ row.time_ms }}</td>
+                    <td>{{ row.comparisons }}</td>
+                    <td>{{ row.time_complexity }}</td>
+                    <td>{{ row.space_complexity }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<script>
+(function () {
+    const canvas = document.getElementById("perfChart");
+    if (!canvas || !canvas.getContext) return;
+    const ctx = canvas.getContext("2d");
+    const rows = Array.from(document.querySelectorAll("tbody tr[data-op]"));
+    const sizes = [50, 100, 500];
+    const seriesNames = [
+        "Bubble Sort (Name)",
+        "Insertion Sort (Name)",
+        "Linear Search (Miss)",
+        "Hash Table Lookup (ID)"
+    ];
+    const colors = ["#b91c1c", "#047857", "#d97706", "#0f766e"];
+
+    function getComparisons(opName, sz) {
+        for (let i = 0; i < rows.length; i++) {
+            if (rows[i].dataset.op === opName && Number(rows[i].dataset.size) === sz) {
+                return Number(rows[i].dataset.cmp);
+            }
+        }
+        return 0;
+    }
+
+    let maxVal = 10;
+    for (let s = 0; s < sizes.length; s++) {
+        for (let k = 0; k < seriesNames.length; k++) {
+            const v = getComparisons(seriesNames[k], sizes[s]);
+            if (v > maxVal) maxVal = v;
+        }
+    }
+
+    const w = canvas.width;
+    const h = canvas.height;
+    const padL = 70;
+    const padR = 24;
+    const padT = 36;
+    const padB = 50;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.fillStyle = "#475569";
+    ctx.font = "12px system-ui, sans-serif";
+    for (let step = 0; step <= 4; step++) {
+        const y = padT + plotH - (plotH * step) / 4;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+        const labelVal = Math.round((maxVal * step) / 4);
+        ctx.fillText(String(labelVal), 8, y + 4);
+    }
+
+    const groupW = plotW / sizes.length;
+    const barW = Math.min(34, (groupW - 40) / seriesNames.length);
+
+    for (let s = 0; s < sizes.length; s++) {
+        const gx = padL + s * groupW + (groupW - barW * seriesNames.length) / 2;
+        for (let k = 0; k < seriesNames.length; k++) {
+            const val = getComparisons(seriesNames[k], sizes[s]);
+            const barH = Math.max(2, (val / maxVal) * plotH);
+            const x = gx + k * barW;
+            const y = padT + plotH - barH;
+            ctx.fillStyle = colors[k];
+            ctx.fillRect(x, y, barW - 4, barH);
+        }
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 13px system-ui, sans-serif";
+        ctx.fillText("N = " + sizes[s], padL + s * groupW + groupW / 2 - 22, h - 18);
+    }
+
+    let lx = padL;
+    ctx.font = "12px system-ui, sans-serif";
+    for (let k = 0; k < seriesNames.length; k++) {
+        ctx.fillStyle = colors[k];
+        ctx.fillRect(lx, 12, 12, 12);
+        ctx.fillStyle = "#1e293b";
+        ctx.fillText(seriesNames[k], lx + 16, 22);
+        lx += 195;
+    }
+})();
+</script>
+{% endblock %}

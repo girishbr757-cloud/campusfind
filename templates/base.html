@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CampusFind — Lost &amp; Found{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <a href="{{ url_for('index') }}" class="brand">
+                <span class="brand-mark">CF</span>
+                <span>CampusFind</span>
+            </a>
+            <nav class="nav-links">
+                <a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">Records</a>
+                <a href="{{ url_for('add_item') }}" class="nav-link {% if request.endpoint == 'add_item' %}active{% endif %}">Report Item</a>
+                <a href="{{ url_for('claims_page') }}" class="nav-link {% if request.endpoint == 'claims_page' %}active{% endif %}">Claims Queue</a>
+                <a href="{{ url_for('performance_page') }}" class="nav-link {% if request.endpoint == 'performance_page' %}active{% endif %}">Performance</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container main-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-stack">
+                    {% for category, message in messages %}
+                        <div class="flash flash-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-inner">
+            <span>CampusFind DSA Mini-Project</span>
+            <span>Linked List · Separate-Chaining Hash Tables · Bubble &amp; Insertion Sort · Undo Stack · FIFO Queue</span>
+        </div>
+    </footer>
+</body>
+</html>

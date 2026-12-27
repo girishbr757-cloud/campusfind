@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Claims Queue — CampusFind{% endblock %}
+
+{% block content %}
+<div class="two-col">
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Submit Ownership Claim</h2>
+            <span class="badge badge-info">Enqueues to FIFO Queue</span>
+        </div>
+        <p class="muted">Select a found item and provide verifiable details. Claims are reviewed in strict first-in, first-out order.</p>
+
+        <form action="{{ url_for('submit_claim') }}" method="post" class="stack-form">
+            <label class="field">
+                <span>Found Item</span>
+                <select name="item_id" required>
+                    <option value="">Choose a found item...</option>
+                    {% for item in claimable_items %}
+                        <option value="{{ item.id }}" {% if preselect_item_id == (item.id|string) %}selected{% endif %}>
+                            #{{ item.id }} — {{ item.name }} ({{ item.location }}, {{ item.date }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label class="field">
+                <span>Your Name</span>
+                <input type="text" name="claimant_name" required placeholder="Full name">
+            </label>
+
+            <label class="field">
+                <span>Campus Email / Contact</span>
+                <input type="text" name="contact" required placeholder="name@campus.edu">
+            </label>
+
+            <label class="field">
+                <span>Proof of Ownership</span>
+                <textarea name="proof" rows="3" required placeholder="Describe hidden markings, serial number, contents, or lock screen..."></textarea>
+            </label>
+
+            <button type="submit" class="btn btn-primary">Submit Claim</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Private Reviewer Queue (FIFO)</h2>
+            <span class="badge badge-open">Pending: {{ pending_queue|length }}</span>
+        </div>
+
+        {% if not is_reviewer %}
+            <div class="auth-box">
+                <p>Reviewer authentication is required to approve or reject claims. Set the <code>REVIEWER_PASSWORD</code> environment variable on the server.</p>
+                {% if not reviewer_configured %}
+                    <div class="flash flash-error">REVIEWER_PASSWORD is not configured in the current environment.</div>
+                {% else %}
+                    <form action="{{ url_for('reviewer_login') }}" method="post" class="form-row">
+                        <input type="password" name="password" required placeholder="Enter reviewer password">
+                        <button type="submit" class="btn btn-accent">Unlock Reviewer Panel</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% else %}
+            <div class="reviewer-bar">
+                <span class="badge badge-returned">Reviewer Authenticated</span>
+                <form action="{{ url_for('reviewer_logout') }}" method="post" class="inline-form">
+                    <button type="submit" class="btn btn-ghost btn-sm">Lock / Logout</button>
+                </form>
+            </div>
+
+            {% if next_claim %}
+                {% set target_item, _ = engine.get_by_id(next_claim.item_id) %}
+                <div class="front-claim-card">
+                    <div class="match-head">
+                        <strong>Queue Front — Claim #{{ next_claim.id }}</strong>
+                        <span class="badge badge-claimed">FIFO Head</span>
+                    </div>
+                    <p><strong>Item:</strong> #{{ next_claim.item_id }} {% if target_item %}{{ target_item.name }} ({{ target_item.location }}){% endif %}</p>
+                    <p><strong>Claimant:</strong> {{ next_claim.claimant_name }} ({{ next_claim.contact }})</p>
+                    <p><strong>Submitted:</strong> {{ next_claim.created_at }}</p>
+                    <p><strong>Proof:</strong> {{ next_claim.proof }}</p>
+                    <div class="form-row">
+                        <form action="{{ url_for('review_claim') }}" method="post" class="inline-form">
+                            <input type="hidden" name="decision" value="approve">
+                            <button type="submit" class="btn btn-primary">Approve &amp; Mark Returned</button>
+                        </form>
+                        <form action="{{ url_for('review_claim') }}" method="post" class="inline-form">
+                            <input type="hidden" name="decision" value="reject">
+                            <button type="submit" class="btn btn-danger">Reject Claim</button>
+                        </form>
+                    </div>
+                </div>
+            {% else %}
+                <div class="empty-state">The FIFO claims queue is currently empty.</div>
+            {% endif %}
+
+            {% if pending_queue %}
+                <h3 class="subhead">Pending Queue Order ({{ pending_queue|length }})</h3>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Pos</th>
+                                <th>Claim</th>
+                                <th>Item ID</th>
+                                <th>Claimant</th>
+                                <th>Proof</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in pending_queue %}
+                            <tr>
+                                <td>#{{ loop.index }}</td>
+                                <td>Claim #{{ c.id }}</td>
+                                <td>#{{ c.item_id }}</td>
+                                <td>{{ c.claimant_name }}</td>
+                                <td>{{ c.proof }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+
+            {% if processed_claims %}
+                <h3 class="subhead">Processed History ({{ processed_claims|length }})</h3>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Claim</th>
+                                <th>Item ID</th>
+                                <th>Claimant</th>
+                                <th>Decision</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in processed_claims %}
+                            <tr>
+                                <td>#{{ c.id }}</td>
+                                <td>#{{ c.item_id }}</td>
+                                <td>{{ c.claimant_name }}</td>
+                                <td><span class="badge badge-{{ c.status }}">{{ c.status|capitalize }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

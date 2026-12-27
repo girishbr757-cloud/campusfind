@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'edit' %}Edit Item{% else %}Report Item{% endif %} — CampusFind{% endblock %}
+
+{% block content %}
+<section class="panel form-panel">
+    <div class="panel-header">
+        <h2>{% if mode == 'edit' %}Edit Record #{{ item.id }}{% else %}Report Lost or Found Item{% endif %}</h2>
+        <a href="{{ url_for('index') }}" class="btn btn-ghost btn-sm">Back to Records</a>
+    </div>
+
+    <form method="post" class="stack-form">
+        <div class="form-grid">
+            <label class="field">
+                <span>Item Name</span>
+                <input type="text" name="name" required value="{{ item.name if item else '' }}" placeholder="e.g. Black Wallet">
+            </label>
+
+            <label class="field">
+                <span>Category</span>
+                <input type="text" name="category" list="category-options" required value="{{ item.category if item else '' }}" placeholder="e.g. Electronics">
+                <datalist id="category-options">
+                    <option value="Electronics">
+                    <option value="Wallets & IDs">
+                    <option value="Keys">
+                    <option value="Bags & Backpacks">
+                    <option value="Books & Notes">
+                    <option value="Bottles & Gear">
+                    <option value="Accessories">
+                    <option value="Clothing">
+                    <option value="Stationery">
+                    <option value="Musical Instruments">
+                </datalist>
+            </label>
+
+            <label class="field">
+                <span>Location</span>
+                <input type="text" name="location" required value="{{ item.location if item else '' }}" placeholder="e.g. Main Library">
+            </label>
+
+            <label class="field">
+                <span>Date</span>
+                <input type="date" name="date" required value="{{ item.date if item else '' }}">
+            </label>
+
+            <label class="field">
+                <span>Type</span>
+                <select name="type">
+                    <option value="lost" {% if item and item.type == 'lost' %}selected{% endif %}>Lost</option>
+                    <option value="found" {% if item and item.type == 'found' %}selected{% endif %}>Found</option>
+                </select>
+            </label>
+
+            <label class="field">
+                <span>Status</span>
+                <select name="status">
+                    <option value="open" {% if not item or item.status == 'open' %}selected{% endif %}>Open</option>
+                    <option value="claimed" {% if item and item.status == 'claimed' %}selected{% endif %}>Claimed</option>
+                    <option value="returned" {% if item and item.status == 'returned' %}selected{% endif %}>Returned</option>
+                </select>
+            </label>
+        </div>
+
+        <label class="field">
+            <span>Description</span>
+            <textarea name="description" rows="3" placeholder="Color, brand, markings, or distinguishing details...">{{ item.description if item else '' }}</textarea>
+        </label>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">{% if mode == 'edit' %}Save Changes{% else %}Add Record{% endif %}</button>
+            <a href="{{ url_for('index') }}" class="btn btn-ghost">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}
