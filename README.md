@@ -3,7 +3,7 @@
 CampusFind is a campus lost and found web application built with Python, Flask, SQLite, HTML, CSS, and JavaScript using data structures and algorithms.
 
 - **GitHub Repository:** https://github.com/girishbr757-cloud/campusfind
-- **Live URL:** `<add-render-live-url>`
+- **Live URL:** https://campusfind-jbke.onrender.com
 
 ## Setup
 
