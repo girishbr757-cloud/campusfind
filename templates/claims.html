@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Claims Queue — CampusFind{% endblock %}
+{% block title %}Claims — CampusFind{% endblock %}
 
 {% block content %}
 <div class="two-col">
     <section class="panel">
         <div class="panel-header">
             <h2>Submit Ownership Claim</h2>
-            <span class="badge badge-info">Enqueues to FIFO Queue</span>
+            <span class="badge badge-info">Claim Form</span>
         </div>
-        <p class="muted">Select a found item and provide verifiable details. Claims are reviewed in strict first-in, first-out order.</p>
+        <p class="muted">Select a found item and provide verifiable details. Claims are reviewed in the order they are received.</p>
 
         <form action="{{ url_for('submit_claim') }}" method="post" class="stack-form">
             <label class="field">
@@ -44,7 +44,7 @@
 
     <section class="panel">
         <div class="panel-header">
-            <h2>Private Reviewer Queue (FIFO)</h2>
+            <h2>Reviewer Panel</h2>
             <span class="badge badge-open">Pending: {{ pending_queue|length }}</span>
         </div>
 
@@ -52,7 +52,7 @@
             <div class="auth-box">
                 <p>Reviewer authentication is required to approve or reject claims.</p>
                 {% if not reviewer_configured %}
-                    <div class="flash flash-error">REVIEWER_PASSWORD is not configured in the current environment.</div>
+                    <div class="flash flash-error">Reviewer access is currently unavailable.</div>
                 {% else %}
                     <form action="{{ url_for('reviewer_login') }}" method="post" class="form-row">
                         <input type="password" name="password" required placeholder="Enter reviewer password">
@@ -64,7 +64,7 @@
             <div class="reviewer-bar">
                 <span class="badge badge-returned">Reviewer Authenticated</span>
                 <form action="{{ url_for('reviewer_logout') }}" method="post" class="inline-form">
-                    <button type="submit" class="btn btn-ghost btn-sm">Lock / Logout</button>
+                    <button type="submit" class="btn btn-ghost btn-sm">Sign out</button>
                 </form>
             </div>
 
@@ -72,8 +72,8 @@
                 {% set target_item, _ = engine.get_by_id(next_claim.item_id) %}
                 <div class="front-claim-card">
                     <div class="match-head">
-                        <strong>Queue Front — Claim #{{ next_claim.id }}</strong>
-                        <span class="badge badge-claimed">FIFO Head</span>
+                        <strong>Next Claim — #{{ next_claim.id }}</strong>
+                        <span class="badge badge-claimed">Up Next</span>
                     </div>
                     <p><strong>Item:</strong> #{{ next_claim.item_id }} {% if target_item %}{{ target_item.name }} ({{ target_item.location }}){% endif %}</p>
                     <p><strong>Claimant:</strong> {{ next_claim.claimant_name }} ({{ next_claim.contact }})</p>
@@ -91,16 +91,16 @@
                     </div>
                 </div>
             {% else %}
-                <div class="empty-state">The FIFO claims queue is currently empty.</div>
+                <div class="empty-state">No pending claims to review.</div>
             {% endif %}
 
             {% if pending_queue %}
-                <h3 class="subhead">Pending Queue Order ({{ pending_queue|length }})</h3>
+                <h3 class="subhead">Pending Claims ({{ pending_queue|length }})</h3>
                 <div class="table-wrap">
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th>Pos</th>
+                                <th>Order</th>
                                 <th>Claim</th>
                                 <th>Item ID</th>
                                 <th>Claimant</th>

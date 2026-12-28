@@ -4,22 +4,22 @@
 {% block content %}
 <section class="stats-grid">
     <div class="stat-card">
-        <span class="stat-label">Linked List Size</span>
+        <span class="stat-label">Total Items</span>
         <strong class="stat-value">{{ total_cnt }}</strong>
         <span class="stat-sub">{{ lost_cnt }} lost · {{ found_cnt }} found · {{ returned_cnt }} returned</span>
     </div>
     <div class="stat-card">
-        <span class="stat-label">Hash Index Collisions</span>
-        <strong class="stat-value">{{ id_collisions }}</strong>
-        <span class="stat-sub">ID buckets: {{ id_cap }} · Cat buckets: {{ cat_non_empty }}/{{ cat_cap }}</span>
+        <span class="stat-label">Active Cases</span>
+        <strong class="stat-value">{{ total_cnt - returned_cnt }}</strong>
+        <span class="stat-sub">{{ returned_cnt }} items successfully returned</span>
     </div>
     <div class="stat-card">
-        <span class="stat-label">Claims FIFO Queue</span>
+        <span class="stat-label">Pending Claims</span>
         <strong class="stat-value">{{ queue_count }}</strong>
-        <span class="stat-sub"><a href="{{ url_for('claims_page') }}">Open claims &amp; reviewer queue</a></span>
+        <span class="stat-sub"><a href="{{ url_for('claims_page') }}">Submit or review claims</a></span>
     </div>
     <div class="stat-card">
-        <span class="stat-label">Undo Delete Stack</span>
+        <span class="stat-label">Recently Deleted</span>
         <strong class="stat-value">{{ undo_count }}</strong>
         {% if is_reviewer %}
             <form action="{{ url_for('undo_delete') }}" method="post" class="inline-form">
@@ -36,7 +36,7 @@
 <section class="panel controls-panel">
     <div class="controls-grid">
         <form method="get" action="{{ url_for('index') }}" class="control-block">
-            <h3>Linear Search (F2)</h3>
+            <h3>Search Items</h3>
             <div class="form-row">
                 <input type="text" name="q" value="{{ q }}" placeholder="Search by name or category...">
                 <select name="search_field">
@@ -49,19 +49,19 @@
         </form>
 
         <form method="get" action="{{ url_for('index') }}" class="control-block">
-            <h3>Hash Table Direct Lookup (F2)</h3>
+            <h3>Quick Lookup</h3>
             <div class="form-row">
                 <select name="lookup_mode">
                     <option value="id" {% if lookup_mode == 'id' %}selected{% endif %}>By ID</option>
-                    <option value="name" {% if lookup_mode == 'name' %}selected{% endif %}>By Normalized Name</option>
+                    <option value="name" {% if lookup_mode == 'name' %}selected{% endif %}>By Exact Name</option>
                 </select>
                 <input type="text" name="lookup_key" value="{{ lookup_key }}" placeholder="e.g. 12 or black wallet">
-                <button type="submit" class="btn btn-accent">Lookup</button>
+                <button type="submit" class="btn btn-accent">Find</button>
             </div>
         </form>
 
         <form method="get" action="{{ url_for('index') }}" class="control-block control-wide">
-            <h3>Filter &amp; Sort Comparison (F3)</h3>
+            <h3>Filter &amp; Sort</h3>
             <div class="form-row">
                 {% if q %}<input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="search_field" value="{{ search_field }}">{% endif %}
                 {% if lookup_key %}<input type="hidden" name="lookup_mode" value="{{ lookup_mode }}"><input type="hidden" name="lookup_key" value="{{ lookup_key }}">{% endif %}
@@ -71,17 +71,13 @@
                     <option value="found" {% if type_filter == 'found' %}selected{% endif %}>Found Only</option>
                 </select>
                 <select name="sort_by">
-                    <option value="none" {% if sort_by == 'none' %}selected{% endif %}>Insertion Order (Linked List)</option>
+                    <option value="none" {% if sort_by == 'none' %}selected{% endif %}>Default Order</option>
                     <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Sort by Name</option>
                     <option value="date" {% if sort_by == 'date' %}selected{% endif %}>Sort by Date</option>
                 </select>
                 <select name="sort_dir">
                     <option value="asc" {% if sort_dir == 'asc' %}selected{% endif %}>Ascending</option>
                     <option value="desc" {% if sort_dir == 'desc' %}selected{% endif %}>Descending</option>
-                </select>
-                <select name="algo">
-                    <option value="insertion" {% if algo == 'insertion' %}selected{% endif %}>Display: Insertion Sort</option>
-                    <option value="bubble" {% if algo == 'bubble' %}selected{% endif %}>Display: Bubble Sort</option>
                 </select>
                 <button type="submit" class="btn btn-primary">Apply</button>
                 <a href="{{ url_for('index') }}" class="btn btn-ghost">Reset</a>
@@ -97,34 +93,11 @@
     {% endif %}
 </section>
 
-{% if sort_comparison %}
-<section class="panel sort-panel">
-    <div class="panel-header">
-        <h3>Sort Comparison on Same Input ({{ sort_comparison.count }} records · by {{ sort_comparison.field }} {{ sort_comparison.direction }})</h3>
-        <span class="badge badge-info">Active View: {{ sort_comparison.active_algo|capitalize }} Sort</span>
-    </div>
-    <div class="compare-grid">
-        <div class="compare-card">
-            <h4>Bubble Sort</h4>
-            <p>Comparisons: <strong>{{ sort_comparison.bubble_cmp }}</strong></p>
-            <p>Swaps: <strong>{{ sort_comparison.bubble_swaps }}</strong></p>
-            <p>Runtime: <strong>{{ sort_comparison.bubble_ms }} ms</strong></p>
-        </div>
-        <div class="compare-card">
-            <h4>Insertion Sort</h4>
-            <p>Comparisons: <strong>{{ sort_comparison.insertion_cmp }}</strong></p>
-            <p>Shifts: <strong>{{ sort_comparison.insertion_shifts }}</strong></p>
-            <p>Runtime: <strong>{{ sort_comparison.insertion_ms }} ms</strong></p>
-        </div>
-    </div>
-</section>
-{% endif %}
-
 {% if match_target %}
 <section class="panel match-panel">
     <div class="panel-header">
         <div>
-            <h3>Match Suggestions for Lost Item #{{ match_target.id }}: {{ match_target.name }}</h3>
+            <h3>Suggested Matches for Lost Item #{{ match_target.id }}: {{ match_target.name }}</h3>
             <p class="muted">{{ match_target.category }} · {{ match_target.location }} · {{ match_target.date }}</p>
         </div>
         <a href="{{ url_for('index') }}" class="btn btn-ghost btn-sm">Close Matches</a>
@@ -132,9 +105,6 @@
     <div class="disclaimer-box">
         <strong>Notice:</strong> A suggestion is not proof of ownership. Claimants must provide verification details to a reviewer.
     </div>
-    {% if match_meta %}
-        <div class="meta-banner">{{ match_meta }}</div>
-    {% endif %}
     {% if match_suggestions %}
         <div class="match-list">
             {% for m in match_suggestions %}
@@ -144,7 +114,7 @@
                             <strong>#{{ m.item.id }} {{ m.item.name }}</strong>
                             <span class="badge badge-found">{{ m.item.category }}</span>
                         </div>
-                        <span class="score-pill">Score: {{ m.score }}/100</span>
+                        <span class="score-pill">Match: {{ m.score }}%</span>
                     </div>
                     <p class="muted">{{ m.item.description }}</p>
                     <p><strong>Location:</strong> {{ m.item.location }} · <strong>Date:</strong> {{ m.item.date }}</p>
@@ -216,7 +186,7 @@
         </table>
     </div>
     {% else %}
-        <div class="empty-state">No records match the current search, lookup, or filter criteria.</div>
+        <div class="empty-state">No records match the current search or filter criteria.</div>
     {% endif %}
 </section>
 {% endblock %}

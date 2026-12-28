@@ -102,61 +102,35 @@ def index():
                 found_rec, cmp_cnt = engine.get_by_id(target_id)
                 if found_rec is not None:
                     displayed = [found_rec]
-                    lookup_meta = (
-                        "Hash ID lookup for #"
-                        + str(target_id)
-                        + " found 1 record ("
-                        + str(cmp_cnt)
-                        + " hash probe comparison(s))."
-                    )
+                    lookup_meta = "Found record #" + str(target_id) + "."
                 else:
                     displayed = []
-                    lookup_meta = (
-                        "Missing key: no record exists for ID #"
-                        + str(target_id)
-                        + " ("
-                        + str(cmp_cnt)
-                        + " comparison(s))."
-                    )
+                    lookup_meta = "No record found for ID #" + str(target_id) + "."
             except ValueError:
                 displayed = []
-                lookup_meta = "Invalid ID key: please enter a numeric item ID."
+                lookup_meta = "Please enter a numeric item ID."
         elif lookup_mode == "name":
             matched_recs, cmp_cnt = engine.get_by_normalized_name(lookup_key)
             displayed = matched_recs
             if matched_recs:
                 lookup_meta = (
-                    "Hash normalized-name lookup for '"
-                    + lookup_key
-                    + "' returned "
+                    "Found "
                     + str(len(matched_recs))
-                    + " record(s) ("
-                    + str(cmp_cnt)
-                    + " bucket comparison(s))."
+                    + " record(s) matching '"
+                    + lookup_key
+                    + "'."
                 )
             else:
-                lookup_meta = (
-                    "Missing key: no record matches normalized name '"
-                    + lookup_key
-                    + "' ("
-                    + str(cmp_cnt)
-                    + " comparison(s))."
-                )
+                lookup_meta = "No records found matching '" + lookup_key + "'."
     elif q:
         search_res = engine.search_linear(q, field=search_field)
         displayed = search_res.items
         search_meta = (
-            "Linear search for '"
-            + q
-            + "' ("
-            + search_field
-            + ") found "
+            "Showing "
             + str(len(displayed))
-            + " match(es) in "
-            + str(round(search_res.elapsed_ms, 4))
-            + " ms ("
-            + str(search_res.comparisons)
-            + " comparisons)."
+            + " result(s) for '"
+            + q
+            + "'."
         )
 
     if type_filter in ("lost", "found"):
@@ -190,15 +164,7 @@ def index():
             match_target, _ = engine.get_by_id(m_id)
             if match_target is not None and match_target.type == "lost":
                 match_suggestions, m_cmp, m_ms = engine.get_matches_for_lost_item(m_id)
-                match_meta = (
-                    "Category hash index checked against '"
-                    + match_target.category
-                    + "' ("
-                    + str(m_cmp)
-                    + " comparison(s), "
-                    + str(round(m_ms, 4))
-                    + " ms)."
-                )
+                match_meta = None
             elif match_target is not None:
                 flash("Match suggestions are generated for lost items.", "info")
                 match_target = None
@@ -263,7 +229,7 @@ def add_item():
 
         rec = insert_item(name, category, description, location, item_date, item_type, status)
         engine.add_record(rec)
-        flash("Added record #" + str(rec.id) + " (" + rec.name + ") to linked list and hash indexes.", "success")
+        flash("Added record #" + str(rec.id) + " (" + rec.name + ").", "success")
         return redirect(url_for("index"))
 
     return render_template("form.html", mode="add", item=None)
@@ -297,7 +263,7 @@ def edit_item(item_id):
 
         update_item_db(item_id, name, category, description, location, item_date, item_type, status)
         engine.update_record(item_id, name, category, description, location, item_date, item_type, status)
-        flash("Updated record #" + str(item_id) + " and refreshed indexes.", "success")
+        flash("Updated record #" + str(item_id) + ".", "success")
         return redirect(url_for("index"))
 
     return render_template("form.html", mode="edit", item=existing)
@@ -316,7 +282,7 @@ def delete_item(item_id):
         + str(removed.id)
         + " ("
         + removed.name
-        + ") and pushed it onto the Undo Stack.",
+        + ").",
         "info",
     )
     return redirect(url_for("index"))
@@ -326,20 +292,20 @@ def delete_item(item_id):
 def undo_delete():
     require_reviewer()
     if engine.undo_stack.is_empty():
-        flash("Undo stack is empty — no deleted records to restore.", "info")
+        flash("No deleted records to restore.", "info")
         return redirect(url_for("index"))
     restored_db = pop_stack_to_item_db()
     restored_mem = engine.undo_delete()
     restored = restored_mem or restored_db
     if restored is None:
-        flash("Undo stack is empty — no deleted records to restore.", "info")
+        flash("No deleted records to restore.", "info")
         return redirect(url_for("index"))
     flash(
         "Restored #"
         + str(restored.id)
         + " ("
         + restored.name
-        + ") from Undo Stack and rebuilt hash indexes.",
+        + ").",
         "success",
     )
     return redirect(url_for("index"))
@@ -411,7 +377,7 @@ def submit_claim():
         + str(claim.id)
         + " for '"
         + target_item.name
-        + "' added to the FIFO review queue.",
+        + "' submitted for review.",
         "success",
     )
     return redirect(url_for("claims_page"))
@@ -421,7 +387,7 @@ def submit_claim():
 def reviewer_login():
     configured = get_reviewer_password()
     if not configured:
-        flash("Reviewer access is disabled because REVIEWER_PASSWORD is not set.", "error")
+        flash("Reviewer access is currently unavailable.", "error")
         return redirect(url_for("claims_page"))
 
     entered = request.form.get("password", "")
@@ -453,12 +419,12 @@ def review_claim():
         return redirect(url_for("claims_page"))
 
     if engine.claim_queue.is_empty():
-        flash("Claims queue is empty — nothing to review.", "info")
+        flash("No pending claims to review.", "info")
         return redirect(url_for("claims_page"))
 
     claim, item = engine.process_next_claim(decision)
     if claim is None:
-        flash("Claims queue is empty.", "info")
+        flash("No pending claims to review.", "info")
         return redirect(url_for("claims_page"))
 
     update_claim_status_db(claim.id, claim.status)
@@ -467,7 +433,7 @@ def review_claim():
         flash(
             "Approved claim #"
             + str(claim.id)
-            + " (FIFO front). Item #"
+            + ". Item #"
             + str(item.id)
             + " ("
             + item.name
@@ -475,7 +441,7 @@ def review_claim():
             "success",
         )
     else:
-        flash("Rejected claim #" + str(claim.id) + " (FIFO front).", "info")
+        flash("Rejected claim #" + str(claim.id) + ".", "info")
     return redirect(url_for("claims_page"))
 
 
