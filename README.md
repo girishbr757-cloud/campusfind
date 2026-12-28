@@ -36,12 +36,12 @@ python benchmark.py
 
 ## Features
 
-- **F1 (Linked List CRUD):** Add, view, edit, and delete lost/found records stored in `ItemLinkedList` (`id`, `name`, `category`, `description`, `location`, `date`, `type`, `status`).
+- **F1 (Linked List CRUD):** Add, view, edit, and delete lost/found records stored in `ItemLinkedList` (`id`, `name`, `category`, `description`, `location`, `date`, `type`, `status`). Editing and deleting require reviewer sign-in on `/claims`.
 - **F2 (Linear Search & Hash Lookup):** Substring linear search by name or category with comparison counting, plus separate-chaining `HashTable` lookups by `id` or normalized `name` (supporting duplicates and missing-key handling).
 - **F3 (Bubble Sort & Insertion Sort):** Sorts active records by `name` or `date` (ascending or descending) using both algorithms on the same input and compares comparisons, swaps/shifts, and runtime.
 - **F4 (Category Index & Match Suggestions):** Indexes open `found` items by category in a hash table and ranks matches by name overlap, location similarity, and date proximity with reasons. Includes notice: *a suggestion is not proof of ownership.*
 - **F5 (FIFO Claims Queue & Private Reviewer Panel):** Public claim submissions enqueue into `ClaimQueue` (FIFO). Authenticated reviewers (`REVIEWER_PASSWORD` env var) dequeue the front claim to approve (marking the item `returned` and updating indexes) or reject.
-- **F6 (Undo Delete Stack):** Deleted items are pushed onto `UndoStack` (LIFO); Undo pops the latest deleted item, restores it to the linked list and SQLite, and rebuilds hash indexes.
+- **F6 (Undo Delete Stack):** Deleted items are pushed onto `UndoStack` (LIFO); reviewer Undo pops the latest deleted item, restores it to the linked list and SQLite, and rebuilds hash indexes.
 - **F7 (Performance Benchmarks):** Live empirical vs. theoretical complexity table and chart across `N = 50, 100, 500` at `/performance`.
 
 ## DSA Logic

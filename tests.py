@@ -87,6 +87,26 @@ class CampusFindTestSuite(unittest.TestCase):
         item2, _ = app_module.engine.get_by_id(2)
         self.assertEqual(item2.status, "returned")
 
+    def test_reviewer_only_edit_delete_undo(self):
+        page = self.client.get("/")
+        self.assertNotIn(b">Delete<", page.data)
+        self.assertNotIn(b"Undo Last Delete", page.data)
+        self.assertEqual(self.client.get("/edit/1").status_code, 403)
+        self.assertEqual(self.client.post("/edit/1", data={"name": "Hack"}).status_code, 403)
+        self.assertEqual(self.client.post("/delete/1").status_code, 403)
+        self.assertEqual(self.client.post("/undo").status_code, 403)
+        self.assertIsNotNone(app_module.engine.get_by_id(1)[0])
+
+        self.client.post("/reviewer/login", data={"password": "test-reviewer-secret"})
+        authed_page = self.client.get("/")
+        self.assertIn(b">Delete<", authed_page.data)
+        res_del = self.client.post("/delete/1", follow_redirects=True)
+        self.assertEqual(res_del.status_code, 200)
+        self.assertIsNone(app_module.engine.get_by_id(1)[0])
+        res_undo = self.client.post("/undo", follow_redirects=True)
+        self.assertEqual(res_undo.status_code, 200)
+        self.assertIsNotNone(app_module.engine.get_by_id(1)[0])
+
     def test_routes_http_200(self):
         for route in ("/", "/add", "/claims", "/performance", "/?match_id=1", "/?sort_by=date&algo=bubble"):
             resp = self.client.get(route)

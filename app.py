@@ -2,7 +2,7 @@ from datetime import datetime
 import hmac
 import os
 
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
 
 from benchmark import run_all_benchmarks
 from db import (
@@ -36,6 +36,16 @@ bootstrap_application()
 
 def get_reviewer_password():
     return os.environ.get("REVIEWER_PASSWORD", "")
+
+
+def is_reviewer_authed():
+    configured = get_reviewer_password()
+    return bool(configured) and bool(session.get("reviewer_authed"))
+
+
+def require_reviewer():
+    if not is_reviewer_authed():
+        abort(403)
 
 
 class SortComparisonView:
@@ -227,6 +237,7 @@ def index():
         cat_non_empty=cat_non_empty,
         cat_cap=cat_cap,
         cat_collisions=cat_collisions,
+        is_reviewer=is_reviewer_authed(),
     )
 
 
@@ -260,6 +271,7 @@ def add_item():
 
 @app.route("/edit/<int:item_id>", methods=["GET", "POST"])
 def edit_item(item_id):
+    require_reviewer()
     existing, _ = engine.get_by_id(item_id)
     if existing is None:
         flash("Record #" + str(item_id) + " was not found.", "error")
@@ -293,6 +305,7 @@ def edit_item(item_id):
 
 @app.route("/delete/<int:item_id>", methods=["POST"])
 def delete_item(item_id):
+    require_reviewer()
     removed = engine.delete_record(item_id)
     if removed is None:
         flash("Record #" + str(item_id) + " not found.", "error")
@@ -311,6 +324,7 @@ def delete_item(item_id):
 
 @app.route("/undo", methods=["POST"])
 def undo_delete():
+    require_reviewer()
     if engine.undo_stack.is_empty():
         flash("Undo stack is empty — no deleted records to restore.", "info")
         return redirect(url_for("index"))
